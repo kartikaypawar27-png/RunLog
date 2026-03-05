@@ -1,0 +1,926 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="theme-color" content="#000000">
+<meta name="mobile-web-app-capable" content="yes">
+<title>RUN LOG — KARTIKAY</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --red:#E3000F;--white:#fff;--gray:#777;--dim:#444;
+  --border:#1A1A1A;--surface:#0A0A0A;
+  --green:#22C55E;--amber:#F59E0B;--orange:#F97316;--purple:#A855F7;
+}
+html{height:100%;-webkit-text-size-adjust:100%}
+body{background:#000;color:#fff;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:14px;line-height:1.4;min-height:100%;-webkit-font-smoothing:antialiased;overscroll-behavior:none}
+button{font-family:inherit;cursor:pointer}
+button:active{opacity:.75}
+
+/* LOADING */
+#loading{display:flex;align-items:center;justify-content:center;height:100svh;flex-direction:column;gap:20px}
+.spinner{width:28px;height:28px;border:2px solid #1a1a1a;border-top-color:var(--red);border-radius:50%;animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* AUTH */
+#auth{display:flex;align-items:center;justify-content:center;min-height:100svh;flex-direction:column;gap:28px;padding:40px 24px;text-align:center}
+.auth-logo-line{font-size:72px;font-weight:900;line-height:.9;letter-spacing:-4px;text-transform:uppercase}
+.auth-stats{display:grid;grid-template-columns:1fr 1fr 1fr;gap:1px;background:#111;width:100%;max-width:320px;margin:4px 0}
+.auth-stat{background:#000;padding:12px 8px;text-align:center}
+.auth-stat-v{font-size:20px;font-weight:900;color:var(--red)}
+.auth-stat-l{font-size:9px;color:#444;letter-spacing:1px;text-transform:uppercase;margin-top:2px}
+.btn-strava{background:var(--red);color:#fff;border:none;padding:18px 40px;font-size:13px;font-weight:800;letter-spacing:3px;text-transform:uppercase;width:100%;max-width:320px}
+.auth-note{font-size:10px;color:#333;letter-spacing:.5px;line-height:1.8;max-width:280px}
+
+/* TOPBAR */
+.topbar{position:sticky;top:0;background:#000;border-bottom:1px solid var(--border);padding:env(safe-area-inset-top,0) 0 0;z-index:100}
+.topbar-inner{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;max-width:640px;margin:0 auto}
+.topbar-left .topbar-name{font-size:10px;font-weight:800;letter-spacing:3px;color:var(--gray);text-transform:uppercase}
+.topbar-week{font-size:18px;font-weight:900;line-height:1;margin-top:2px}
+.topbar-week span{color:var(--red)}
+.topbar-right{display:flex;align-items:center;gap:10px}
+.topbar-days-wrap{text-align:right}
+.topbar-days{font-size:32px;font-weight:900;color:var(--red);line-height:1;letter-spacing:-1px}
+.topbar-days-lbl{font-size:9px;letter-spacing:1.5px;color:var(--dim);text-transform:uppercase}
+.btn-graph{background:none;border:1px solid #1a1a1a;color:#555;font-size:9px;font-weight:800;letter-spacing:1.5px;text-transform:uppercase;padding:7px 10px;line-height:1}
+.btn-graph.active{border-color:var(--red);color:var(--red);background:#0d0000}
+
+/* STATS */
+.stats{display:grid;grid-template-columns:repeat(3,1fr);border-bottom:1px solid var(--border);max-width:640px;margin:0 auto}
+.stat{padding:14px;border-right:1px solid var(--border)}
+.stat:last-child{border-right:none}
+.stat-val{font-size:26px;font-weight:900;line-height:1;letter-spacing:-1px}
+.stat-lbl{font-size:9px;letter-spacing:1.5px;text-transform:uppercase;color:var(--dim);margin-top:3px}
+
+/* TODAY */
+.today{max-width:640px;margin:0 auto;border-left:3px solid var(--red);border-bottom:1px solid var(--border);padding:14px 16px;background:#0d0000}
+.today.done{border-left-color:var(--green);background:#000d00}
+.today-lbl{font-size:9px;letter-spacing:2px;text-transform:uppercase;color:var(--red);margin-bottom:6px;font-weight:800}
+.today.done .today-lbl{color:var(--green)}
+.today-desc{font-size:16px;font-weight:800}
+.today-meta{font-size:12px;color:var(--gray);margin-top:4px}
+
+/* ALERT */
+.alert{max-width:640px;margin:0 auto;background:#110a00;border-bottom:1px solid #2a1800;padding:12px 16px}
+.alert-title{font-size:10px;font-weight:800;letter-spacing:1.5px;text-transform:uppercase;color:var(--amber)}
+.alert-body{font-size:12px;color:#888;margin-top:4px;line-height:1.5}
+
+/* PHASE TABS */
+.phase-tabs{border-bottom:1px solid var(--border);overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;position:sticky;top:57px;background:#000;z-index:99}
+.phase-tabs::-webkit-scrollbar{display:none}
+.phase-tabs-inner{display:flex;white-space:nowrap;max-width:640px;margin:0 auto}
+.phase-tab{flex-shrink:0;padding:11px 16px;border:none;background:none;font-size:10px;font-weight:800;letter-spacing:1.5px;text-transform:uppercase;color:var(--dim);border-bottom:2px solid transparent;border-right:1px solid var(--border);cursor:pointer}
+.phase-tab.active{color:#fff;border-bottom-color:var(--red)}
+
+/* WEEKS */
+.weeks{max-width:640px;margin:0 auto;padding-bottom:80px}
+.week{border-bottom:1px solid var(--border)}
+.week-hdr{display:flex;align-items:center;gap:10px;padding:13px 16px;-webkit-tap-highlight-color:transparent;user-select:none;cursor:pointer}
+.week-hdr:active{background:#080808}
+.week.current>.week-hdr{border-left:3px solid var(--red);padding-left:13px}
+.week-badge{font-size:10px;font-weight:800;letter-spacing:1.5px;text-transform:uppercase;min-width:44px}
+.week-info{flex:1;min-width:0}
+.week-name{font-size:12px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.week-dr{font-size:10px;color:var(--gray);margin-top:1px}
+.week-stat{text-align:right;min-width:72px;flex-shrink:0}
+.week-km{font-size:12px;font-weight:700}
+.week-bar{height:3px;background:#1a1a1a;margin-top:4px;overflow:hidden}
+.week-fill{height:100%;transition:width .3s}
+.week-chevron{color:var(--dim);font-size:11px;flex-shrink:0}
+
+/* RUNS */
+.runs{background:var(--surface)}
+.run-day-block{border-top:1px solid var(--border)}
+.run-day-hdr{display:flex;align-items:flex-start;gap:10px;padding:11px 16px}
+.run-day-hdr.today-run{background:#0d0000;border-left:2px solid var(--red)}
+.run-day-meta{font-size:9px;font-weight:700;letter-spacing:1px;color:var(--gray);min-width:32px;padding-top:2px;text-transform:uppercase;flex-shrink:0}
+.run-tag{font-size:9px;font-weight:800;letter-spacing:.5px;text-transform:uppercase;padding:2px 7px;flex-shrink:0;min-width:56px;text-align:center;margin-top:1px}
+.run-tag.easy   {background:#0a1f0a;color:#4ade80}
+.run-tag.workout{background:#1f0f00;color:#fb923c}
+.run-tag.long   {background:#070f1f;color:#60a5fa}
+.run-tag.race   {background:#1f0000;color:var(--red)}
+.run-body{flex:1;min-width:0}
+.run-desc{font-size:13px;font-weight:600}
+.run-compliance{font-size:11px;margin-top:3px}
+.run-status{font-size:9px;font-weight:800;letter-spacing:.5px;text-transform:uppercase;flex-shrink:0;min-width:44px;text-align:right;padding-top:2px}
+
+/* ACTIVITY SUB-ROWS */
+.act-row{display:flex;align-items:center;gap:10px;padding:7px 16px 7px 32px;background:#050505;border-top:1px solid #0f0f0f}
+.act-bullet{width:6px;height:6px;border-radius:50%;flex-shrink:0;margin-top:1px}
+.act-name{font-size:11px;color:#aaa;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.act-detail{font-size:11px;font-weight:600;text-align:right;flex-shrink:0}
+.act-pace{font-size:10px;color:#555;margin-top:1px;text-align:right}
+
+/* RACE FOOTER */
+.race-footer{max-width:640px;margin:0 auto;border-top:2px solid var(--red);padding:20px 16px;display:flex;align-items:center;justify-content:space-between}
+.race-footer-tag{font-size:9px;font-weight:800;letter-spacing:2px;color:var(--red);text-transform:uppercase}
+.race-footer-name{font-size:16px;font-weight:900;margin-top:4px;line-height:1.1}
+.race-footer-sub{font-size:11px;color:var(--gray);margin-top:3px}
+.race-footer-num{font-size:52px;font-weight:900;color:var(--red);line-height:1;letter-spacing:-2px}
+.race-footer-numlbl{font-size:9px;letter-spacing:1.5px;color:var(--dim);text-transform:uppercase;margin-top:2px;text-align:right}
+
+/* FAB */
+.fab{position:fixed;bottom:calc(24px + env(safe-area-inset-bottom,0px));right:16px;width:52px;height:52px;background:var(--red);border:none;color:#fff;font-size:22px;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 20px rgba(227,0,15,.4);z-index:200;-webkit-tap-highlight-color:transparent}
+.fab.spinning{animation:spin .7s linear infinite}
+
+/* INSTALL */
+.install-hint{position:fixed;bottom:calc(88px + env(safe-area-inset-bottom,0px));right:16px;background:#111;border:1px solid #333;padding:10px 14px;font-size:11px;color:#888;max-width:200px;line-height:1.5;z-index:199}
+.install-hint strong{color:#fff;display:block;margin-bottom:2px}
+
+/* ERROR */
+#error-screen{display:flex;align-items:center;justify-content:center;min-height:100svh;flex-direction:column;gap:16px;padding:32px 24px;text-align:center}
+.btn-sm{background:none;border:1px solid #333;color:var(--gray);padding:10px 24px;font-size:11px;letter-spacing:1.5px;text-transform:uppercase}
+.last-sync{text-align:center;font-size:10px;color:#1a1a1a;padding:8px;letter-spacing:1px;text-transform:uppercase}
+
+/* ── GRAPH SCREEN ── */
+#graph-screen{display:none;flex-direction:column;max-width:640px;margin:0 auto;padding-bottom:80px}
+#graph-screen.visible{display:flex}
+
+.graph-toggle{display:flex;border-bottom:1px solid var(--border);border-top:1px solid var(--border)}
+.graph-tab{flex:1;padding:11px 0;border:none;background:none;font-size:10px;font-weight:800;letter-spacing:1.5px;text-transform:uppercase;color:var(--dim);border-bottom:2px solid transparent;cursor:pointer}
+.graph-tab.active{color:#fff;border-bottom-color:var(--red)}
+
+.graph-section{padding:20px 16px}
+.graph-heading{font-size:9px;font-weight:800;letter-spacing:2px;text-transform:uppercase;color:#444;margin-bottom:4px}
+.graph-sub{font-size:11px;color:#333;margin-bottom:16px}
+
+.phase-pills{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:16px}
+.phase-pill{padding:4px 12px;border:1px solid #1a1a1a;background:transparent;color:#444;font-size:9px;font-weight:800;letter-spacing:1px;text-transform:uppercase;cursor:pointer;font-family:inherit}
+.phase-pill.active{border-color:var(--red);color:var(--red);background:#0d0000}
+
+.chart-wrap{position:relative;height:220px;margin-bottom:8px}
+.chart-legend{display:flex;gap:20px;justify-content:center;margin-bottom:16px}
+.legend-item{display:flex;align-items:center;gap:6px;font-size:10px;color:#555}
+.legend-dash{width:20px;height:2px;border-top:2px dashed #333}
+.legend-line{width:20px;height:2px;background:var(--red)}
+
+.gap-box{background:#110a00;border:1px solid #2a1800;padding:10px 14px;margin-top:4px}
+.gap-title{font-size:10px;font-weight:800;color:var(--amber);letter-spacing:1.5px;text-transform:uppercase}
+.gap-body{font-size:11px;color:#666;margin-top:4px;line-height:1.6}
+
+/* PHASE PROGRESS ROWS */
+.phase-progress{margin-top:4px}
+.phase-row{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid #0f0f0f}
+.phase-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.phase-row-body{flex:1}
+.phase-row-top{display:flex;justify-content:space-between;margin-bottom:5px}
+.phase-row-name{font-size:10px;font-weight:800}
+.phase-row-km{font-size:10px;font-family:monospace;color:#333}
+.phase-bar-bg{height:3px;background:#0f0f0f;overflow:hidden}
+.phase-bar-fill{height:100%;transition:width .4s}
+.phase-row-pct{font-size:10px;font-family:monospace;margin-top:3px}
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script>
+'use strict';
+
+const CFG = {
+  clientId:'204706',
+  clientSecret:'f8089b71096b93eb80bb85736974ce1948498968',
+  get redirectUri(){ return location.origin + location.pathname.replace(/\/+$/,''); },
+  storageKey:'kpw_v4',
+};
+
+// ── PLAN ─────────────────────────────────────────────────────────────────
+const PLAN = [
+  {w:1,ph:1,pn:'BASE REBUILD',pc:'#22C55E',dr:'FEB 23 – MAR 1',runs:[
+    {id:'1a',date:'2026-02-24',day:'TUE',type:'easy',    desc:'6 km easy',km:6,intervals:0},
+    {id:'1b',date:'2026-02-26',day:'THU',type:'workout', desc:'3×6 min @ 5:45/km',km:4.5,intervals:3},
+    {id:'1c',date:'2026-03-01',day:'SUN',type:'long',    desc:'8 km easy',km:8,intervals:0},
+  ]},
+  {w:2,ph:1,pn:'BASE REBUILD',pc:'#22C55E',dr:'MAR 2 – MAR 8',runs:[
+    {id:'2a',date:'2026-03-03',day:'TUE',type:'easy',    desc:'7 km easy',km:7,intervals:0},
+    {id:'2b',date:'2026-03-05',day:'THU',type:'workout', desc:'3×8 min @ 5:40/km',km:5,intervals:3},
+    {id:'2c',date:'2026-03-08',day:'SUN',type:'long',    desc:'9 km easy',km:9,intervals:0},
+  ]},
+  {w:3,ph:1,pn:'BASE REBUILD',pc:'#22C55E',dr:'MAR 9 – MAR 15',runs:[
+    {id:'3a',date:'2026-03-10',day:'TUE',type:'easy',    desc:'8 km easy',km:8,intervals:0},
+    {id:'3b',date:'2026-03-12',day:'THU',type:'workout', desc:'20 min @ 5:35/km',km:3.6,intervals:1},
+    {id:'3c',date:'2026-03-15',day:'SUN',type:'long',    desc:'10 km easy',km:10,intervals:0},
+  ]},
+  {w:4,ph:1,pn:'BASE REBUILD',pc:'#22C55E',dr:'MAR 16 – MAR 22',runs:[
+    {id:'4a',date:'2026-03-17',day:'TUE',type:'easy',    desc:'8 km easy',km:8,intervals:0},
+    {id:'4b',date:'2026-03-19',day:'THU',type:'workout', desc:'4×6 min @ 5:30/km',km:5,intervals:4},
+    {id:'4c',date:'2026-03-22',day:'SUN',type:'long',    desc:'12 km easy',km:12,intervals:0},
+  ]},
+  {w:5,ph:1,pn:'BASE REBUILD',pc:'#22C55E',dr:'MAR 23 – MAR 29',runs:[
+    {id:'5a',date:'2026-03-24',day:'TUE',type:'easy',    desc:'9 km easy',km:9,intervals:0},
+    {id:'5b',date:'2026-03-26',day:'THU',type:'workout', desc:'25 min @ 5:20/km',km:4.7,intervals:1},
+    {id:'5c',date:'2026-03-29',day:'SUN',type:'long',    desc:'14 km easy',km:14,intervals:0},
+  ]},
+  {w:6,ph:1,pn:'BASE REBUILD',pc:'#22C55E',dr:'MAR 30 – APR 5',runs:[
+    {id:'6a',date:'2026-03-31',day:'TUE',type:'easy',    desc:'10 km easy',km:10,intervals:0},
+    {id:'6b',date:'2026-04-02',day:'THU',type:'workout', desc:'3×10 min @ 5:15/km',km:6,intervals:3},
+    {id:'6c',date:'2026-04-05',day:'SUN',type:'long',    desc:'15 km easy',km:15,intervals:0},
+  ]},
+  {w:7,ph:1,pn:'BASE REBUILD',pc:'#22C55E',dr:'APR 6 – APR 12',runs:[
+    {id:'7a',date:'2026-04-07',day:'TUE',type:'easy',    desc:'10 km easy',km:10,intervals:0},
+    {id:'7b',date:'2026-04-09',day:'THU',type:'workout', desc:'30 min @ 5:10/km',km:5.8,intervals:1},
+    {id:'7c',date:'2026-04-12',day:'SUN',type:'long',    desc:'16 km easy',km:16,intervals:0},
+  ]},
+  {w:8,ph:1,pn:'BASE REBUILD — DELOAD',pc:'#22C55E',dr:'APR 13 – APR 19',runs:[
+    {id:'8a',date:'2026-04-14',day:'TUE',type:'easy',    desc:'8 km easy',km:8,intervals:0},
+    {id:'8b',date:'2026-04-16',day:'THU',type:'workout', desc:'20 min tempo',km:3.5,intervals:1},
+    {id:'8c',date:'2026-04-19',day:'SUN',type:'long',    desc:'13 km easy',km:13,intervals:0},
+  ]},
+  {w:9,ph:2,pn:'THRESHOLD BUILD',pc:'#EAB308',dr:'APR 20 – APR 26',runs:[
+    {id:'9a',date:'2026-04-21',day:'TUE',type:'easy',    desc:'10 km easy',km:10,intervals:0},
+    {id:'9b',date:'2026-04-23',day:'THU',type:'workout', desc:'4×2 km @ 4:55/km',km:8,intervals:4},
+    {id:'9c',date:'2026-04-26',day:'SUN',type:'long',    desc:'18 km easy',km:18,intervals:0},
+  ]},
+  {w:10,ph:2,pn:'THRESHOLD BUILD',pc:'#EAB308',dr:'APR 27 – MAY 3',runs:[
+    {id:'10a',date:'2026-04-28',day:'TUE',type:'easy',   desc:'12 km steady',km:12,intervals:0},
+    {id:'10b',date:'2026-04-30',day:'THU',type:'workout',desc:'3×3 km @ 4:50/km',km:9,intervals:3},
+    {id:'10c',date:'2026-05-03',day:'SUN',type:'long',   desc:'18 km (last 3 km steady)',km:18,intervals:0},
+  ]},
+  {w:11,ph:2,pn:'THRESHOLD BUILD',pc:'#EAB308',dr:'MAY 4 – MAY 10',runs:[
+    {id:'11a',date:'2026-05-05',day:'TUE',type:'easy',   desc:'10 km easy',km:10,intervals:0},
+    {id:'11b',date:'2026-05-07',day:'THU',type:'workout',desc:'35 min @ 4:50/km',km:7,intervals:1},
+    {id:'11c',date:'2026-05-10',day:'SUN',type:'long',   desc:'20 km easy',km:20,intervals:0},
+  ]},
+  {w:12,ph:2,pn:'THRESHOLD — DELOAD',pc:'#EAB308',dr:'MAY 11 – MAY 17',runs:[
+    {id:'12a',date:'2026-05-12',day:'TUE',type:'easy',   desc:'8 km easy',km:8,intervals:0},
+    {id:'12b',date:'2026-05-14',day:'THU',type:'workout',desc:'20 min tempo',km:3.5,intervals:1},
+    {id:'12c',date:'2026-05-17',day:'SUN',type:'long',   desc:'16 km easy',km:16,intervals:0},
+  ]},
+  {w:13,ph:2,pn:'THRESHOLD BUILD',pc:'#EAB308',dr:'MAY 18 – MAY 24',runs:[
+    {id:'13a',date:'2026-05-19',day:'TUE',type:'easy',   desc:'12 km easy',km:12,intervals:0},
+    {id:'13b',date:'2026-05-21',day:'THU',type:'workout',desc:'5×1 km @ 4:20/km',km:7,intervals:5},
+    {id:'13c',date:'2026-05-24',day:'SUN',type:'long',   desc:'20 km',km:20,intervals:0},
+  ]},
+  {w:14,ph:2,pn:'THRESHOLD BUILD',pc:'#EAB308',dr:'MAY 25 – MAY 31',runs:[
+    {id:'14a',date:'2026-05-26',day:'TUE',type:'easy',   desc:'12 km steady',km:12,intervals:0},
+    {id:'14b',date:'2026-05-28',day:'THU',type:'workout',desc:'4×2 km @ 4:35/km',km:10,intervals:4},
+    {id:'14c',date:'2026-05-31',day:'SUN',type:'long',   desc:'22 km',km:22,intervals:0},
+  ]},
+  {w:15,ph:2,pn:'THRESHOLD BUILD',pc:'#EAB308',dr:'JUN 1 – JUN 7',runs:[
+    {id:'15a',date:'2026-06-02',day:'TUE',type:'easy',   desc:'10 km easy',km:10,intervals:0},
+    {id:'15b',date:'2026-06-04',day:'THU',type:'workout',desc:'8 km tempo @ 4:40/km',km:10,intervals:1},
+    {id:'15c',date:'2026-06-07',day:'SUN',type:'long',   desc:'22 km',km:22,intervals:0},
+  ]},
+  {w:16,ph:2,pn:'THRESHOLD — TEST WEEK',pc:'#EAB308',dr:'JUN 8 – JUN 14',runs:[
+    {id:'16a',date:'2026-06-09',day:'TUE',type:'easy',   desc:'8 km easy',km:8,intervals:0},
+    {id:'16b',date:'2026-06-11',day:'THU',type:'race',   desc:'⚡ 5K TIME TRIAL',km:5,intervals:0},
+    {id:'16c',date:'2026-06-14',day:'SUN',type:'long',   desc:'18 km easy',km:18,intervals:0},
+  ]},
+  {w:17,ph:3,pn:'10K DEVELOPMENT',pc:'#F97316',dr:'JUN 15 – JUN 21',runs:[
+    {id:'17a',date:'2026-06-16',day:'TUE',type:'easy',   desc:'12 km',km:12,intervals:0},
+    {id:'17b',date:'2026-06-18',day:'THU',type:'workout',desc:'6×1 km @ 4:15/km',km:9,intervals:6},
+    {id:'17c',date:'2026-06-21',day:'SUN',type:'long',   desc:'20 km',km:20,intervals:0},
+  ]},
+  {w:18,ph:3,pn:'10K DEVELOPMENT',pc:'#F97316',dr:'JUN 22 – JUN 28',runs:[
+    {id:'18a',date:'2026-06-23',day:'TUE',type:'easy',   desc:'12 km',km:12,intervals:0},
+    {id:'18b',date:'2026-06-25',day:'THU',type:'workout',desc:'5×2 km @ 4:25/km',km:12,intervals:5},
+    {id:'18c',date:'2026-06-28',day:'SUN',type:'long',   desc:'22 km',km:22,intervals:0},
+  ]},
+  {w:19,ph:3,pn:'10K DEVELOPMENT',pc:'#F97316',dr:'JUN 29 – JUL 5',runs:[
+    {id:'19a',date:'2026-06-30',day:'TUE',type:'easy',   desc:'12 km',km:12,intervals:0},
+    {id:'19b',date:'2026-07-02',day:'THU',type:'workout',desc:'10 km steady @ 4:45/km',km:10,intervals:1},
+    {id:'19c',date:'2026-07-05',day:'SUN',type:'long',   desc:'22 km',km:22,intervals:0},
+  ]},
+  {w:20,ph:3,pn:'10K DEVELOPMENT',pc:'#F97316',dr:'JUL 6 – JUL 12',runs:[
+    {id:'20a',date:'2026-07-07',day:'TUE',type:'easy',   desc:'10 km',km:10,intervals:0},
+    {id:'20b',date:'2026-07-09',day:'THU',type:'workout',desc:'6×1 km @ 4:10/km',km:9,intervals:6},
+    {id:'20c',date:'2026-07-12',day:'SUN',type:'long',   desc:'24 km',km:24,intervals:0},
+  ]},
+  {w:21,ph:3,pn:'10K — TEST WEEK',pc:'#F97316',dr:'JUL 13 – JUL 19',runs:[
+    {id:'21a',date:'2026-07-14',day:'TUE',type:'easy',   desc:'12 km',km:12,intervals:0},
+    {id:'21b',date:'2026-07-16',day:'THU',type:'race',   desc:'⚡ 10K TIME TRIAL',km:10,intervals:0},
+    {id:'21c',date:'2026-07-19',day:'SUN',type:'long',   desc:'20 km',km:20,intervals:0},
+  ]},
+  {w:22,ph:3,pn:'10K — RECOVERY',pc:'#F97316',dr:'JUL 20 – JUL 26',runs:[
+    {id:'22a',date:'2026-07-21',day:'TUE',type:'easy',   desc:'8 km',km:8,intervals:0},
+    {id:'22b',date:'2026-07-23',day:'THU',type:'workout',desc:'20 min tempo',km:4,intervals:1},
+    {id:'22c',date:'2026-07-26',day:'SUN',type:'long',   desc:'18 km',km:18,intervals:0},
+  ]},
+  {w:23,ph:4,pn:'HM SPECIFIC',pc:'#EF4444',dr:'JUL 27 – AUG 2',runs:[
+    {id:'23a',date:'2026-07-28',day:'TUE',type:'easy',   desc:'12 km',km:12,intervals:0},
+    {id:'23b',date:'2026-07-30',day:'THU',type:'workout',desc:'3×4 km @ 4:50/km',km:14,intervals:3},
+    {id:'23c',date:'2026-08-02',day:'SUN',type:'long',   desc:'22 km',km:22,intervals:0},
+  ]},
+  {w:24,ph:4,pn:'HM SPECIFIC',pc:'#EF4444',dr:'AUG 3 – AUG 9',runs:[
+    {id:'24a',date:'2026-08-04',day:'TUE',type:'easy',   desc:'12 km',km:12,intervals:0},
+    {id:'24b',date:'2026-08-06',day:'THU',type:'workout',desc:'12 km continuous @ 4:55/km',km:12,intervals:1},
+    {id:'24c',date:'2026-08-09',day:'SUN',type:'long',   desc:'24 km',km:24,intervals:0},
+  ]},
+  {w:25,ph:4,pn:'HM SPECIFIC',pc:'#EF4444',dr:'AUG 10 – AUG 16',runs:[
+    {id:'25a',date:'2026-08-11',day:'TUE',type:'easy',   desc:'12 km',km:12,intervals:0},
+    {id:'25b',date:'2026-08-13',day:'THU',type:'workout',desc:'2×5 km @ 4:45/km',km:12,intervals:2},
+    {id:'25c',date:'2026-08-16',day:'SUN',type:'long',   desc:'22 km',km:22,intervals:0},
+  ]},
+  {w:26,ph:4,pn:'HM SPECIFIC',pc:'#EF4444',dr:'AUG 17 – AUG 23',runs:[
+    {id:'26a',date:'2026-08-18',day:'TUE',type:'easy',   desc:'10 km',km:10,intervals:0},
+    {id:'26b',date:'2026-08-20',day:'THU',type:'workout',desc:'10 km @ 4:50/km',km:10,intervals:1},
+    {id:'26c',date:'2026-08-23',day:'SUN',type:'long',   desc:'24 km (last 6 km steady)',km:24,intervals:0},
+  ]},
+  {w:27,ph:4,pn:'HM SPECIFIC',pc:'#EF4444',dr:'AUG 24 – AUG 30',runs:[
+    {id:'27a',date:'2026-08-25',day:'TUE',type:'easy',   desc:'12 km',km:12,intervals:0},
+    {id:'27b',date:'2026-08-27',day:'THU',type:'workout',desc:'3×4 km @ 4:45/km',km:14,intervals:3},
+    {id:'27c',date:'2026-08-30',day:'SUN',type:'long',   desc:'22 km',km:22,intervals:0},
+  ]},
+  {w:28,ph:4,pn:'HM SPECIFIC',pc:'#EF4444',dr:'AUG 31 – SEP 6',runs:[
+    {id:'28a',date:'2026-09-01',day:'TUE',type:'easy',   desc:'10 km',km:10,intervals:0},
+    {id:'28b',date:'2026-09-03',day:'THU',type:'workout',desc:'14 km progressive → 4:45/km',km:14,intervals:1},
+    {id:'28c',date:'2026-09-06',day:'SUN',type:'long',   desc:'24 km',km:24,intervals:0},
+  ]},
+  {w:29,ph:4,pn:'HM SPECIFIC',pc:'#EF4444',dr:'SEP 7 – SEP 13',runs:[
+    {id:'29a',date:'2026-09-08',day:'TUE',type:'easy',   desc:'12 km',km:12,intervals:0},
+    {id:'29b',date:'2026-09-10',day:'THU',type:'workout',desc:'8 km @ 4:45/km',km:10,intervals:1},
+    {id:'29c',date:'2026-09-13',day:'SUN',type:'long',   desc:'20 km',km:20,intervals:0},
+  ]},
+  {w:30,ph:4,pn:'HM SPECIFIC',pc:'#EF4444',dr:'SEP 14 – SEP 20',runs:[
+    {id:'30a',date:'2026-09-15',day:'TUE',type:'easy',   desc:'10 km',km:10,intervals:0},
+    {id:'30b',date:'2026-09-17',day:'THU',type:'workout',desc:'6 km @ 4:40/km',km:8,intervals:1},
+    {id:'30c',date:'2026-09-20',day:'SUN',type:'long',   desc:'18 km',km:18,intervals:0},
+  ]},
+  {w:31,ph:4,pn:'HM SPECIFIC',pc:'#EF4444',dr:'SEP 21 – SEP 27',runs:[
+    {id:'31a',date:'2026-09-22',day:'TUE',type:'easy',   desc:'8 km',km:8,intervals:0},
+    {id:'31b',date:'2026-09-24',day:'THU',type:'workout',desc:'4×2 km @ 4:40/km',km:10,intervals:4},
+    {id:'31c',date:'2026-09-27',day:'SUN',type:'long',   desc:'16 km',km:16,intervals:0},
+  ]},
+  {w:32,ph:5,pn:'TAPER',pc:'#A855F7',dr:'SEP 28 – OCT 4',runs:[
+    {id:'32a',date:'2026-09-29',day:'TUE',type:'easy',   desc:'8 km',km:8,intervals:0},
+    {id:'32b',date:'2026-10-01',day:'THU',type:'workout',desc:'6 km @ 4:45/km',km:8,intervals:1},
+    {id:'32c',date:'2026-10-04',day:'SUN',type:'long',   desc:'14 km',km:14,intervals:0},
+  ]},
+  {w:33,ph:5,pn:'TAPER',pc:'#A855F7',dr:'OCT 5 – OCT 11',runs:[
+    {id:'33a',date:'2026-10-06',day:'TUE',type:'easy',   desc:'8 km',km:8,intervals:0},
+    {id:'33b',date:'2026-10-08',day:'THU',type:'workout',desc:'4×1 km @ 4:35/km',km:7,intervals:4},
+    {id:'33c',date:'2026-10-11',day:'SUN',type:'long',   desc:'10 km easy',km:10,intervals:0},
+  ]},
+  {w:34,ph:5,pn:'RACE WEEK',pc:'#A855F7',dr:'OCT 12 – OCT 18',runs:[
+    {id:'34a',date:'2026-10-13',day:'TUE',type:'easy',   desc:'6 km shakeout',km:6,intervals:0},
+    {id:'34b',date:'2026-10-15',day:'THU',type:'workout',desc:'3 km @ 4:44/km (feel good)',km:5,intervals:1},
+    {id:'34c',date:'2026-10-18',day:'SUN',type:'race',   desc:'🏁 VEDANTA DELHI HM — TARGET 1:40',km:21.1,intervals:0},
+  ]},
+];
+
+const PHASE_META = [
+  {ph:1,label:'P1 · BASE',    color:'#22C55E',weeks:'W1–8'},
+  {ph:2,label:'P2 · THRESH',  color:'#EAB308',weeks:'W9–16'},
+  {ph:3,label:'P3 · 10K',     color:'#F97316',weeks:'W17–22'},
+  {ph:4,label:'P4 · HM SPEC', color:'#EF4444',weeks:'W23–31'},
+  {ph:5,label:'P5 · TAPER',   color:'#A855F7',weeks:'W32–34'},
+];
+
+// ── STATE ─────────────────────────────────────────────────────────────────
+let S = {
+  view:'loading', activities:[], phase:0, expanded:null,
+  syncing:false, error:null, lastSync:null, showInstall:false,
+  screen:'tracker', // 'tracker' | 'graph'
+  graphTab:'weekly', graphPhase:0,
+};
+let charts = {};
+
+// ── STORAGE ───────────────────────────────────────────────────────────────
+const store = {
+  save(d){ try{ localStorage.setItem(CFG.storageKey,JSON.stringify(d)); }catch(e){} },
+  load(){ try{ return JSON.parse(localStorage.getItem(CFG.storageKey))||{}; }catch(e){ return {}; } },
+  clear(){ localStorage.removeItem(CFG.storageKey); },
+};
+
+// ── AUTH ──────────────────────────────────────────────────────────────────
+async function refreshAccessToken(rt) {
+  const r = await fetch('https://www.strava.com/oauth/token',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({client_id:CFG.clientId,client_secret:CFG.clientSecret,grant_type:'refresh_token',refresh_token:rt})});
+  if(!r.ok) throw new Error('Token refresh failed — please reconnect Strava.');
+  const d=await r.json();
+  store.save({...store.load(),accessToken:d.access_token,refreshToken:d.refresh_token,expiresAt:d.expires_at});
+  return d.access_token;
+}
+async function exchangeCode(code) {
+  const r=await fetch('https://www.strava.com/oauth/token',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({client_id:CFG.clientId,client_secret:CFG.clientSecret,code,grant_type:'authorization_code'})});
+  if(!r.ok){const t=await r.text();throw new Error('Auth failed: '+t);}
+  return r.json();
+}
+async function getValidToken() {
+  const s=store.load();
+  if(!s.accessToken) return null;
+  const now=Math.floor(Date.now()/1000);
+  if(!s.expiresAt||s.expiresAt>now+300) return s.accessToken;
+  if(s.refreshToken) return await refreshAccessToken(s.refreshToken);
+  return null;
+}
+
+// ── STRAVA ────────────────────────────────────────────────────────────────
+async function fetchActivities(token) {
+  const after=Math.floor(new Date('2026-02-22').getTime()/1000);
+  let all=[],page=1;
+  while(true){
+    const r=await fetch(`https://www.strava.com/api/v3/athlete/activities?after=${after}&per_page=200&page=${page}`,{headers:{Authorization:'Bearer '+token}});
+    if(!r.ok) throw new Error('Could not load Strava activities.');
+    const batch=await r.json();
+    if(!batch.length) break;
+    all=all.concat(batch.filter(a=>['Run','Walk'].includes(a.type)));
+    if(batch.length<200) break;
+    page++;
+  }
+  return all;
+}
+
+// ── HELPERS ───────────────────────────────────────────────────────────────
+// Get ALL activities on a given date (within ±1 day window)
+function getActivitiesForDate(date) {
+  return S.activities.filter(a=>{
+    const d=(a.start_date_local||a.start_date||'').substring(0,10);
+    return Math.abs(new Date(d)-new Date(date))<=86400000;
+  });
+}
+
+function calcPace(a) {
+  if(!a?.moving_time||!a?.distance) return '';
+  const s=a.moving_time/(a.distance/1000);
+  return `${Math.floor(s/60)}:${String(Math.round(s%60)).padStart(2,'0')}/km`;
+}
+
+function fmtTime(secs) {
+  const m=Math.floor(secs/60),s=secs%60;
+  return `${m}m ${s}s`;
+}
+
+function getRunStatus(run, acts) {
+  const today=new Date().toISOString().substring(0,10);
+  if(run.date>today) return 'upcoming';
+  if(!acts.length) return 'missed';
+  if(run.type==='workout'&&run.intervals>0) {
+    return acts.length>=run.intervals?'done':acts.length>0?'short':'missed';
+  }
+  const totalKm=acts.reduce((s,a)=>s+a.distance/1000,0);
+  return totalKm/run.km>=0.85?'done':totalKm>0?'short':'missed';
+}
+
+function getCurrentWeek() {
+  const today=new Date().toISOString().substring(0,10);
+  for(const w of PLAN){const d=w.runs.map(r=>r.date);if(today>=d[0]&&today<=d[d.length-1])return w.w;}
+  for(const w of PLAN)if(w.runs[0].date>today)return w.w;
+  return 34;
+}
+function daysToRace(){return Math.max(0,Math.ceil((new Date('2026-10-18')-new Date(new Date().toDateString()))/86400000));}
+function getTodayRun(){const t=new Date().toISOString().substring(0,10);for(const w of PLAN)for(const r of w.runs)if(r.date===t)return{run:r,week:w};return null;}
+
+function getStats() {
+  const today=new Date().toISOString().substring(0,10);
+  let km=0,done=0,total=0;
+  for(const w of PLAN)for(const r of w.runs){
+    if(r.date>today)continue;total++;
+    const acts=getActivitiesForDate(r.date);
+    const totalKm=acts.reduce((s,a)=>s+a.distance/1000,0);
+    if(totalKm>0){done++;km+=totalKm;}
+  }
+  return{km:km.toFixed(1),done,total,pct:total?Math.round(done/total*100):0};
+}
+
+function getWeeklyChartData(phaseFilter) {
+  return PLAN
+    .filter(w=>phaseFilter===0||w.ph===phaseFilter)
+    .map(w=>{
+      const planned=w.runs.reduce((s,r)=>s+r.km,0);
+      const today=new Date().toISOString().substring(0,10);
+      const allPast=w.runs.every(r=>r.date<=today);
+      const anyPast=w.runs.some(r=>r.date<=today);
+      if(!anyPast) return{label:'W'+w.w,planned,actual:null};
+      const actual=w.runs.reduce((s,r)=>{
+        const acts=getActivitiesForDate(r.date);
+        return s+acts.reduce((ss,a)=>ss+a.distance/1000,0);
+      },0);
+      return{label:'W'+w.w,planned:+planned.toFixed(1),actual:actual>0?+actual.toFixed(1):null};
+    });
+}
+
+function getPhaseChartData() {
+  return PHASE_META.map(pm=>{
+    const weeks=PLAN.filter(w=>w.ph===pm.ph);
+    const planned=weeks.reduce((s,w)=>s+w.runs.reduce((ss,r)=>ss+r.km,0),0);
+    const today=new Date().toISOString().substring(0,10);
+    let actual=0;
+    weeks.forEach(w=>w.runs.forEach(r=>{
+      if(r.date>today)return;
+      getActivitiesForDate(r.date).forEach(a=>actual+=a.distance/1000);
+    }));
+    return{label:pm.label,planned:+planned.toFixed(0),actual:actual>0?+actual.toFixed(1):null,color:pm.color,weeks:pm.weeks};
+  });
+}
+
+// ── RENDER ────────────────────────────────────────────────────────────────
+function render() {
+  const root=document.getElementById('root');
+  if(S.view==='loading'){root.innerHTML=htmlLoading();return;}
+  if(S.view==='auth')   {root.innerHTML=htmlAuth();return;}
+  if(S.view==='error')  {root.innerHTML=htmlError();return;}
+  root.innerHTML=htmlApp();
+  bindEvents();
+  if(S.screen==='graph') renderCharts();
+  else {
+    const cw=document.getElementById('week-'+getCurrentWeek());
+    if(cw)setTimeout(()=>cw.scrollIntoView({behavior:'smooth',block:'center'}),200);
+  }
+}
+
+function htmlLoading(){
+  return `<div id="loading">
+    <div style="font-size:10px;font-weight:800;letter-spacing:3px;color:#333;text-transform:uppercase">KARTIKAY · RUN LOG</div>
+    <div class="spinner"></div>
+    <div style="font-size:10px;color:#1a1a1a;letter-spacing:1.5px;text-transform:uppercase">${S.syncing?'SYNCING STRAVA...':'LOADING...'}</div>
+  </div>`;
+}
+
+function htmlAuth(){
+  return `<div id="auth">
+    <div><div class="auth-logo-line">RUN</div><div class="auth-logo-line" style="color:var(--red)">LOG.</div></div>
+    <div class="auth-stats">
+      <div class="auth-stat"><div class="auth-stat-v">34</div><div class="auth-stat-l">Weeks</div></div>
+      <div class="auth-stat"><div class="auth-stat-v">1:40</div><div class="auth-stat-l">Target</div></div>
+      <div class="auth-stat"><div class="auth-stat-v">${daysToRace()}</div><div class="auth-stat-l">Days</div></div>
+    </div>
+    <button class="btn-strava" onclick="connectStrava()">CONNECT STRAVA →</button>
+    <div class="auth-note">Tap above to authorize with Strava.<br>You only need to do this <strong style="color:#fff">once</strong>.<br>The app auto-syncs every time you open it.</div>
+  </div>`;
+}
+
+function htmlError(){
+  return `<div id="error-screen">
+    <div style="font-size:40px;font-weight:900;color:var(--red)">ERROR.</div>
+    <div style="font-size:13px;color:var(--gray);max-width:280px;line-height:1.6">${S.error||'Something went wrong.'}</div>
+    <button class="btn-strava" onclick="init()" style="max-width:240px;margin-top:8px">RETRY</button>
+    <button class="btn-sm" style="margin-top:8px" onclick="logout()">DISCONNECT STRAVA</button>
+  </div>`;
+}
+
+function htmlApp(){
+  const stats=getStats(),cw=getCurrentWeek(),dr=daysToRace(),todayRun=getTodayRun();
+  const sc=stats.pct>=80?'var(--green)':stats.pct>=55?'var(--amber)':'var(--red)';
+  const phaseList=PLAN.filter(w=>S.phase===0||w.ph===S.phase);
+  const phases=[{id:0,lbl:'ALL'},{id:1,lbl:'P1·BASE'},{id:2,lbl:'P2·THRESH'},{id:3,lbl:'P3·10K'},{id:4,lbl:'P4·HM'},{id:5,lbl:'P5·TAPER'}];
+
+  return `
+  <!-- TOPBAR -->
+  <div class="topbar"><div class="topbar-inner">
+    <div class="topbar-left">
+      <div class="topbar-name">KARTIKAY PAWAR</div>
+      <div class="topbar-week">WEEK <span>${cw}</span> <span style="color:#1a1a1a;font-size:14px;font-weight:400">/ 34</span></div>
+    </div>
+    <div class="topbar-right">
+      <button class="btn-graph${S.screen==='graph'?' active':''}" onclick="toggleGraph()">📈 GRAPH</button>
+      <div class="topbar-days-wrap">
+        <div class="topbar-days">${dr}</div>
+        <div class="topbar-days-lbl">days left</div>
+      </div>
+    </div>
+  </div></div>
+
+  <!-- STATS BAR -->
+  <div class="stats">
+    <div class="stat"><div class="stat-val" style="color:${sc}">${stats.pct}%</div><div class="stat-lbl">Compliance</div></div>
+    <div class="stat"><div class="stat-val">${stats.km}</div><div class="stat-lbl">KM Logged</div></div>
+    <div class="stat"><div class="stat-val">${stats.done}<span style="font-size:14px;color:#1a1a1a">/${stats.total}</span></div><div class="stat-lbl">Runs Done</div></div>
+  </div>
+
+  <!-- TRACKER SCREEN -->
+  <div id="tracker-screen" style="display:${S.screen==='tracker'?'block':'none'}">
+    ${todayRun?htmlTodayBanner(todayRun):''}
+    ${stats.pct<70&&stats.total>0?`<div class="alert"><div class="alert-title">⚠ VOLUME GAP — ${stats.pct}% COMPLIANCE</div><div class="alert-body">Your runs are shorter than prescribed. Pace is right — just extend each run by 1–2 km per session.</div></div>`:''}
+    <div class="phase-tabs"><div class="phase-tabs-inner">
+      ${phases.map(p=>`<button class="phase-tab${S.phase===p.id?' active':''}" data-phase="${p.id}">${p.lbl}</button>`).join('')}
+    </div></div>
+    <div class="weeks">${phaseList.map(w=>htmlWeek(w,cw)).join('')}</div>
+    <div class="race-footer">
+      <div><div class="race-footer-tag">TARGET RACE</div><div class="race-footer-name">VEDANTA DELHI<br>HALF MARATHON</div><div class="race-footer-sub">OCT 18, 2026 · 1:40 (4:44/km)</div></div>
+      <div><div class="race-footer-num">${dr}</div><div class="race-footer-numlbl">days</div></div>
+    </div>
+  </div>
+
+  <!-- GRAPH SCREEN -->
+  <div id="graph-screen" class="${S.screen==='graph'?'visible':''}">
+    <div class="graph-toggle">
+      <button class="graph-tab${S.graphTab==='weekly'?' active':''}" data-gtab="weekly">WEEKLY KM</button>
+      <button class="graph-tab${S.graphTab==='phase'?' active':''}" data-gtab="phase">BY PHASE</button>
+    </div>
+    <div class="graph-section">
+      ${S.graphTab==='weekly'?htmlWeeklyGraph():htmlPhaseGraph()}
+    </div>
+  </div>
+
+  ${S.lastSync?`<div class="last-sync">SYNCED ${S.lastSync}</div>`:''}
+  <button class="fab${S.syncing?' spinning':''}" onclick="syncNow()">↻</button>
+  ${S.showInstall?`<div class="install-hint"><strong>ADD TO HOME SCREEN</strong>Tap ⋮ in Chrome → "Add to Home screen"</div>`:''}
+  `;
+}
+
+function htmlTodayBanner({run,week}){
+  const acts=getActivitiesForDate(run.date),done=acts.length>0;
+  const totalKm=acts.reduce((s,a)=>s+a.distance/1000,0);
+  return `<div class="today${done?' done':''}">
+    <div class="today-lbl">${done?'✓ TODAY — COMPLETED':'▶ TODAY\'S WORKOUT'}</div>
+    <div class="today-desc">${run.desc}</div>
+    <div class="today-meta">${done?`<span style="color:var(--green)">${totalKm.toFixed(2)} km total · ${acts.length} session${acts.length>1?'s':''}</span>`:`Week ${week.w} · ${run.day} · ${run.km} km planned`}</div>
+  </div>`;
+}
+
+function htmlWeek(week,currentWeek){
+  const isCurrent=week.w===currentWeek,isExpanded=S.expanded===week.w||isCurrent;
+  const today=new Date().toISOString().substring(0,10);
+  let wKm=0,wPlanned=0,wPast=0;
+  week.runs.forEach(r=>{
+    wPlanned+=r.km;
+    if(r.date<=today){wPast++;getActivitiesForDate(r.date).forEach(a=>wKm+=a.distance/1000);}
+  });
+  const allFuture=week.runs.every(r=>r.date>today);
+  const fillPct=wPast>0?Math.min(100,(wKm/wPlanned)*100):0;
+  const fillColor=fillPct>=80?'var(--green)':fillPct>=50?'var(--amber)':'var(--red)';
+  return `<div class="week${isCurrent?' current':''}" id="week-${week.w}">
+    <div class="week-hdr" data-week="${week.w}">
+      <div class="week-badge" style="color:${isCurrent?'var(--red)':week.pc}">${isCurrent?'▶ ':''}W${week.w}</div>
+      <div class="week-info"><div class="week-name">${week.pn}</div><div class="week-dr">${week.dr}</div></div>
+      <div class="week-stat">${allFuture
+        ?`<div style="font-size:11px;color:#1a1a1a">${wPlanned.toFixed(0)} km</div>`
+        :`<div class="week-km">${wKm.toFixed(1)}/${wPlanned.toFixed(0)}</div><div class="week-bar"><div class="week-fill" style="width:${fillPct}%;background:${fillColor}"></div></div>`
+      }</div>
+      <div class="week-chevron">${isExpanded?'▲':'▼'}</div>
+    </div>
+    ${isExpanded?`<div class="runs">${week.runs.map(r=>htmlRunDay(r)).join('')}</div>`:''}
+  </div>`;
+}
+
+function htmlRunDay(run){
+  const acts=getActivitiesForDate(run.date);
+  const status=getRunStatus(run,acts);
+  const today=new Date().toISOString().substring(0,10);
+  const isToday=run.date===today;
+  const sc={done:{lbl:'✓ DONE',c:'var(--green)'},short:{lbl:'⚠ SHORT',c:'var(--amber)'},missed:{lbl:'✗ MISSED',c:'var(--red)'},upcoming:{lbl:'—',c:'#2a2a2a'}}[status];
+  const totalKm=acts.reduce((s,a)=>s+a.distance/1000,0);
+  const mmdd=run.date.substring(5).replace('-','/');
+
+  // Compliance text
+  let complianceHtml='';
+  if(acts.length>0){
+    if(run.type==='workout'&&run.intervals>0){
+      complianceHtml=`<span style="color:${sc.c}">${acts.length}/${run.intervals} intervals</span>`;
+    } else {
+      const pct=Math.round((totalKm/run.km)*100);
+      complianceHtml=`<span style="color:${sc.c}">${totalKm.toFixed(2)} km · ${pct}% of plan</span>`;
+    }
+  }
+
+  return `<div class="run-day-block">
+    <div class="run-day-hdr${isToday?' today-run':''}">
+      <div class="run-day-meta">${run.day}<br><span style="color:#222">${mmdd}</span></div>
+      <div class="run-tag ${run.type}">${run.type}</div>
+      <div class="run-body">
+        <div class="run-desc">${run.desc}</div>
+        ${complianceHtml?`<div class="run-compliance">${complianceHtml}</div>`:''}
+      </div>
+      <div class="run-status" style="color:${sc.c}">${sc.lbl}</div>
+    </div>
+    ${acts.map((a,i)=>{
+      const km=(a.distance/1000).toFixed(2);
+      const pace=calcPace(a);
+      const time=fmtTime(a.moving_time||0);
+      return `<div class="act-row">
+        <div class="act-bullet" style="background:${sc.c}"></div>
+        <div style="flex:1;min-width:0">
+          <div class="act-name">${a.name}</div>
+          <div class="act-pace">${pace}${time?' · '+time:''}</div>
+        </div>
+        <div class="act-detail" style="color:${sc.c}">${km} km</div>
+      </div>`;
+    }).join('')}
+  </div>`;
+}
+
+// ── GRAPH SCREENS ─────────────────────────────────────────────────────────
+function htmlWeeklyGraph(){
+  const phases=[{id:0,lbl:'ALL PHASES'},{id:1,lbl:'P1 · BASE'},{id:2,lbl:'P2 · THRESH'},{id:3,lbl:'P3 · 10K'},{id:4,lbl:'P4 · HM'},{id:5,lbl:'P5 · TAPER'}];
+  return `
+    <div class="graph-heading">KM PLANNED VS ACTUAL — WEEKLY</div>
+    <div class="graph-sub">Each point = one training week. Red = actual, dashed = planned.</div>
+    <div class="phase-pills">
+      ${phases.map(p=>`<button class="phase-pill${S.graphPhase===p.id?' active':''}" data-gphase="${p.id}">${p.lbl}</button>`).join('')}
+    </div>
+    <div class="chart-wrap"><canvas id="weeklyChart"></canvas></div>
+    <div class="chart-legend">
+      <div class="legend-item"><div class="legend-dash"></div> Planned</div>
+      <div class="legend-item"><div class="legend-line"></div> Actual</div>
+    </div>
+    ${htmlWeeklyGapBox()}
+  `;
+}
+
+function htmlWeeklyGapBox(){
+  const today=new Date().toISOString().substring(0,10);
+  const gaps=[];
+  PLAN.forEach(w=>{
+    if(w.ph!==(S.graphPhase||w.ph)) return;
+    const planned=w.runs.reduce((s,r)=>s+r.km,0);
+    let actual=0;
+    w.runs.forEach(r=>{if(r.date<=today)getActivitiesForDate(r.date).forEach(a=>actual+=a.distance/1000);});
+    if(actual>0&&actual/planned<0.85) gaps.push({label:'W'+w.w,planned:planned.toFixed(0),actual:actual.toFixed(1),pct:Math.round(actual/planned*100)});
+  });
+  if(!gaps.length) return `<div style="background:#000d00;border:1px solid #0a2a0a;padding:10px 14px;margin-top:4px"><div style="font-size:10px;font-weight:800;color:var(--green);letter-spacing:1.5px;text-transform:uppercase">✓ NO GAPS DETECTED</div></div>`;
+  return `<div class="gap-box"><div class="gap-title">⚠ VOLUME GAPS DETECTED</div>
+    <div class="gap-body">${gaps.map(g=>`${g.label}: <span style="color:var(--amber)">${g.actual} km</span> vs ${g.planned} km planned — ${g.pct}%`).join('<br>')}</div>
+  </div>`;
+}
+
+function htmlPhaseGraph(){
+  return `
+    <div class="graph-heading">TOTAL KM BY PHASE</div>
+    <div class="graph-sub">Cumulative km planned vs completed per training phase.</div>
+    <div class="chart-wrap"><canvas id="phaseChart"></canvas></div>
+    <div class="chart-legend">
+      <div class="legend-item"><div class="legend-dash"></div> Planned</div>
+      <div class="legend-item"><div class="legend-line"></div> Actual</div>
+    </div>
+    <div class="phase-progress">${htmlPhaseRows()}</div>
+  `;
+}
+
+function htmlPhaseRows(){
+  return getPhaseChartData().map(p=>{
+    const pct=p.actual?Math.min(100,Math.round((p.actual/p.planned)*100)):0;
+    return `<div class="phase-row">
+      <div class="phase-dot" style="background:${p.color}"></div>
+      <div class="phase-row-body">
+        <div class="phase-row-top">
+          <span class="phase-row-name" style="color:${p.color}">${p.label} <span style="color:#333;font-weight:400;font-size:9px">${p.weeks}</span></span>
+          <span class="phase-row-km">${p.actual??0}/${p.planned} km</span>
+        </div>
+        <div class="phase-bar-bg"><div class="phase-bar-fill" style="width:${pct}%;background:${p.color}"></div></div>
+        <div class="phase-row-pct" style="color:${pct>0?p.color:'#222'}">${pct>0?pct+'% complete':'NOT STARTED'}</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function renderCharts(){
+  // Destroy old
+  Object.values(charts).forEach(c=>{try{c.destroy();}catch(e){}});
+  charts={};
+
+  const font={family:"'Helvetica Neue',Helvetica,Arial,sans-serif",size:9};
+  const gridColor='#0f0f0f';
+  const tickColor='#444';
+
+  if(S.graphTab==='weekly'){
+    const data=getWeeklyChartData(S.graphPhase);
+    const labels=data.map(d=>d.label);
+    const planned=data.map(d=>d.planned);
+    const actual=data.map(d=>d.actual);
+
+    const ctx=document.getElementById('weeklyChart');
+    if(!ctx)return;
+    charts.weekly=new Chart(ctx,{
+      type:'line',
+      data:{
+        labels,
+        datasets:[
+          {
+            label:'Planned',data:planned,
+            borderColor:'#333',borderWidth:1.5,borderDash:[5,4],
+            backgroundColor:'rgba(50,50,50,0.15)',fill:true,
+            pointRadius:0,pointHoverRadius:4,tension:.3,
+          },
+          {
+            label:'Actual',data:actual,
+            borderColor:'#E3000F',borderWidth:2.5,
+            backgroundColor:'rgba(227,0,15,0.12)',fill:true,
+            pointRadius:(ctx2,i)=>actual[i.dataIndex]!=null?4:0,
+            pointBackgroundColor:'#E3000F',pointBorderColor:'#000',pointBorderWidth:2,
+            pointHoverRadius:6,tension:.3,spanGaps:false,
+          },
+        ],
+      },
+      options:{
+        responsive:true,maintainAspectRatio:false,
+        interaction:{mode:'index',intersect:false},
+        plugins:{
+          legend:{display:false},
+          tooltip:{
+            backgroundColor:'#0a0a0a',borderColor:'#222',borderWidth:1,
+            titleColor:'#555',bodyColor:'#fff',titleFont:font,bodyFont:{...font,size:11},
+            padding:10,callbacks:{
+              label:ctx2=>`${ctx2.dataset.label}: ${ctx2.raw!=null?ctx2.raw+' km':'—'}`,
+            },
+          },
+        },
+        scales:{
+          x:{grid:{color:gridColor,drawBorder:false},ticks:{color:tickColor,font,maxRotation:0}},
+          y:{grid:{color:gridColor,drawBorder:false},ticks:{color:tickColor,font,callback:v=>v+' km'},beginAtZero:true},
+        },
+      },
+    });
+  }
+
+  if(S.graphTab==='phase'){
+    const data=getPhaseChartData();
+    const ctx=document.getElementById('phaseChart');
+    if(!ctx)return;
+    charts.phase=new Chart(ctx,{
+      type:'line',
+      data:{
+        labels:data.map(d=>d.label.split(' ')[0]),
+        datasets:[
+          {
+            label:'Planned',data:data.map(d=>d.planned),
+            borderColor:'#333',borderWidth:1.5,borderDash:[5,4],
+            backgroundColor:'rgba(50,50,50,0.15)',fill:true,
+            pointRadius:0,pointHoverRadius:4,tension:.3,
+          },
+          {
+            label:'Actual',data:data.map(d=>d.actual),
+            borderColor:'#E3000F',borderWidth:2.5,
+            backgroundColor:'rgba(227,0,15,0.12)',fill:true,
+            pointRadius:(c2,i)=>data[i.dataIndex].actual!=null?5:0,
+            pointBackgroundColor:'#E3000F',pointBorderColor:'#000',pointBorderWidth:2,
+            pointHoverRadius:7,tension:.3,spanGaps:false,
+          },
+        ],
+      },
+      options:{
+        responsive:true,maintainAspectRatio:false,
+        interaction:{mode:'index',intersect:false},
+        plugins:{
+          legend:{display:false},
+          tooltip:{
+            backgroundColor:'#0a0a0a',borderColor:'#222',borderWidth:1,
+            titleColor:'#555',bodyColor:'#fff',titleFont:font,bodyFont:{...font,size:11},
+            padding:10,callbacks:{
+              label:ctx2=>`${ctx2.dataset.label}: ${ctx2.raw!=null?ctx2.raw+' km':'—'}`,
+            },
+          },
+        },
+        scales:{
+          x:{grid:{color:gridColor,drawBorder:false},ticks:{color:tickColor,font}},
+          y:{grid:{color:gridColor,drawBorder:false},ticks:{color:tickColor,font,callback:v=>v+' km'},beginAtZero:true},
+        },
+      },
+    });
+  }
+}
+
+// ── EVENTS ────────────────────────────────────────────────────────────────
+function bindEvents(){
+  document.querySelectorAll('[data-phase]').forEach(el=>el.addEventListener('click',()=>{S.phase=+el.dataset.phase;S.expanded=null;render();}));
+  document.querySelectorAll('[data-week]').forEach(el=>el.addEventListener('click',()=>{const w=+el.dataset.week;S.expanded=S.expanded===w?null:w;render();}));
+  document.querySelectorAll('[data-gtab]').forEach(el=>el.addEventListener('click',()=>{S.graphTab=el.dataset.gtab;render();}));
+  document.querySelectorAll('[data-gphase]').forEach(el=>el.addEventListener('click',()=>{S.graphPhase=+el.dataset.gphase;render();}));
+}
+
+function toggleGraph(){S.screen=S.screen==='graph'?'tracker':'graph';render();}
+function connectStrava(){
+  const p=new URLSearchParams({client_id:CFG.clientId,response_type:'code',redirect_uri:CFG.redirectUri,approval_prompt:'auto',scope:'activity:read_all'});
+  location.href='https://www.strava.com/oauth/authorize?'+p;
+}
+async function syncNow(){
+  if(S.syncing)return;
+  S.syncing=true;render();
+  try{
+    const token=await getValidToken();
+    if(!token){S.view='auth';S.syncing=false;render();return;}
+    const acts=await fetchActivities(token);
+    S.activities=acts;S.syncing=false;S.lastSync=new Date().toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'});S.view='dashboard';
+    render();
+  }catch(e){S.syncing=false;S.error=e.message;S.view='error';render();}
+}
+function logout(){store.clear();S={view:'auth',activities:[],phase:0,expanded:null,syncing:false,error:null,lastSync:null,showInstall:false,screen:'tracker',graphTab:'weekly',graphPhase:0};render();}
+
+// ── INIT ──────────────────────────────────────────────────────────────────
+async function init(){
+  S.view='loading';render();
+  const params=new URLSearchParams(location.search);
+  const code=params.get('code'),authErr=params.get('error');
+  if(authErr){S.view='error';S.error='Strava authorization was denied.';render();return;}
+  if(code){
+    history.replaceState({},'',location.origin+location.pathname.replace(/\/+$/,''));
+    S.syncing=true;render();
+    try{const d=await exchangeCode(code);store.save({accessToken:d.access_token,refreshToken:d.refresh_token,expiresAt:d.expires_at});}
+    catch(e){S.view='error';S.error=e.message;render();return;}
+  }
+  try{
+    const token=await getValidToken();
+    if(!token){S.view='auth';render();return;}
+    S.syncing=true;render();
+    const acts=await fetchActivities(token);
+    S.activities=acts;S.syncing=false;S.lastSync=new Date().toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'});S.view='dashboard';
+    const saved=store.load();
+    if(!saved.hintShown){S.showInstall=true;store.save({...saved,hintShown:true});setTimeout(()=>{S.showInstall=false;render();},8000);}
+    render();
+  }catch(e){S.syncing=false;S.error=e.message;S.view='error';render();}
+}
+
+// ── PWA MANIFEST ──────────────────────────────────────────────────────────
+(function(){
+  const icon=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" fill="#000"/><text x="256" y="360" font-family="Helvetica,Arial" font-weight="900" font-size="260" fill="#E3000F" text-anchor="middle">R</text></svg>`;
+  const m={name:'Kartikay Run Log',short_name:'RUN LOG',start_url:location.href,display:'standalone',background_color:'#000',theme_color:'#000',orientation:'portrait',icons:[{src:'data:image/svg+xml,'+encodeURIComponent(icon),sizes:'512x512',type:'image/svg+xml'}]};
+  const l=document.createElement('link');l.rel='manifest';l.href=URL.createObjectURL(new Blob([JSON.stringify(m)],{type:'application/manifest+json'}));document.head.appendChild(l);
+})();
+
+init();
+</script>
+</body>
+</html>
